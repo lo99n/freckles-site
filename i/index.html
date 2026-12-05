@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>You're invited · Freckles</title>
+<meta name="description" content="A friend invited you to Freckles, where friends share the places they actually recommend.">
+<meta name="robots" content="noindex">
+<style>
+  :root { color-scheme: light dark; --bg: #FFF8F3; --ink: #2B2420; --muted: #766A62; --card: #FFFFFF;
+          --accent: #F5622D; --on-accent: #FFFFFF; --rule: #EDE2D9; --error: #B33C12; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1C1714; --ink: #F3ECE6; --muted: #B5A9A1; --card: #2A231F; --rule: #3A302A; --error: #FF8A5C; }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink);
+         font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         display: flex; justify-content: center; }
+  main { width: 100%; max-width: 26rem; padding: 40px 20px 48px; text-align: center; }
+  .logo { width: 160px; height: auto; margin: 0 auto 24px; display: block; }
+  .card { background: var(--card); border: 1px solid var(--rule); border-radius: 20px; padding: 24px 20px; }
+  .avatar { width: 72px; height: 72px; border-radius: 50%; margin: 0 auto 12px; display: grid; place-items: center;
+            background: #E9A27A; color: #FFFFFF; font-size: 30px; font-weight: 600; overflow: hidden; }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; }
+  h1 { font-size: 1.5rem; line-height: 1.25; margin: 0 0 8px; }
+  p { margin: 0 0 12px; color: var(--muted); }
+  .error { color: var(--error); }
+  .buttons { display: grid; gap: 12px; margin-top: 24px; }
+  .button { display: block; padding: 15px 20px; border-radius: 999px; font-weight: 600; text-decoration: none; }
+  .primary { background: var(--accent); color: var(--on-accent); }
+  .secondary { border: 1px solid var(--rule); color: var(--ink); }
+  .steps { margin-top: 20px; font-size: 0.95rem; }
+  footer { margin-top: 32px; font-size: 0.85rem; color: var(--muted); }
+  footer a { color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <picture>
+    <source srcset="logo-dark.png" media="(prefers-color-scheme: dark)">
+    <img class="logo" src="logo-light.png" alt="Freckles">
+  </picture>
+  <div class="card">
+    <div class="avatar" id="avatar" hidden></div>
+    <h1 id="title">You've been invited to Freckles</h1>
+    <p id="detail">Freckles is where friends share the places they actually recommend.</p>
+    <div class="buttons" id="buttons">
+      <a class="button primary" id="store" href="https://apps.apple.com/search?term=Freckles">Get Freckles on the App Store</a>
+      <a class="button secondary" id="open" href="friendrecs://invite">Already have the app? Open it</a>
+    </div>
+    <p class="steps" id="steps">New to Freckles? Install it, then come back here and tap your invite link again. It opens the app, and you're in.</p>
+  </div>
+  <footer><a href="../">freckles.app</a> · <a href="../privacy/">Privacy</a> · <a href="../support/">Help</a></footer>
+</main>
+<script>
+(function () {
+  var config = {"rpc": "https://spaaexthuplwuuuxyfvt.supabase.co/rest/v1/rpc/invite_link_info", "key": "sb_publishable_S--6ruHIAfXJu4fOhrDmiw_cR4GM2ec"};
+  var token = new URLSearchParams(location.search).get("c") || "";
+  var title = document.getElementById("title");
+  var detail = document.getElementById("detail");
+
+  // The same shape the app accepts: short and URL-safe.
+  if (!/^[A-Za-z0-9_-]{8,128}$/.test(token)) {
+    title.textContent = "This isn't a complete invite link";
+    detail.textContent = "Ask your friend to send their Freckles invite link again.";
+    document.getElementById("buttons").hidden = true;
+    document.getElementById("steps").hidden = true;
+    return;
+  }
+  document.getElementById("open").href = "friendrecs://invite?c=" + encodeURIComponent(token);
+
+  fetch(config.rpc, {
+    method: "POST",
+    headers: { "apikey": config.key, "Content-Type": "application/json" },
+    body: JSON.stringify({ p_token: token })
+  })
+    .then(function (response) { if (!response.ok) throw new Error(response.status); return response.json(); })
+    .then(function (info) {
+      if (!info || info.valid !== true) {
+        title.textContent = "This invite link has expired or has already been used";
+        detail.textContent = "Ask your friend to send you a new one.";
+        detail.className = "error";
+        document.getElementById("buttons").hidden = true;
+        document.getElementById("steps").hidden = true;
+        return;
+      }
+      var name = (info.inviter_name || "").trim() || (info.inviter_handle ? "@" + info.inviter_handle : "");
+      if (!name) return;
+      title.textContent = name + " invited you to Freckles";
+      var avatar = document.getElementById("avatar");
+      if (/^https:\/\//.test(info.inviter_avatar || "")) {
+        var img = document.createElement("img");
+        img.alt = "";
+        img.src = info.inviter_avatar;
+        avatar.appendChild(img);
+      } else {
+        avatar.textContent = name.replace(/^@/, "").charAt(0).toUpperCase();
+      }
+      avatar.hidden = false;
+    })
+    .catch(function () {
+      // Unreachable for now: the link itself still works in the app.
+    });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appIDs": [
+          "MVHG88VT47.app.freckles.ios"
+        ],
+        "components": [
+          {
+            "/": "/i",
+            "comment": "An invite link"
+          },
+          {
+            "/": "/i/*",
+            "comment": "An invite link"
+          }
+        ],
+        "appID": "MVHG88VT47.app.freckles.ios",
+        "paths": [
+          "/i",
+          "/i/*"
+        ]
+      }
+    ]
+  }
+}
